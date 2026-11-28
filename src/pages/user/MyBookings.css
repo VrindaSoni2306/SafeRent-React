@@ -160,3 +160,27 @@
     padding: 25px 5%;
   }
 }
+
+.cancel-booking-btn {
+  background: #fff0f5;
+  color: #d63384;
+  border: 1px solid #d63384;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.cancel-booking-btn:hover {
+  background: #d63384;
+  color: white;
+}
+
+.booking-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
