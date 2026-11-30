@@ -2,6 +2,9 @@
 package com.saferent.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 @Entity
 @Table(name = "properties")
@@ -11,15 +14,21 @@ public class Property {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
     private String title;
 
     @Column(length = 2000)
+    @NotBlank
     private String description;
 
+    @NotBlank
     private String location;
 
+    @NotNull
+    @Positive
     private Double rent;
 
+    @NotBlank
     private String propertyType;
 
     private String imageUrl;
