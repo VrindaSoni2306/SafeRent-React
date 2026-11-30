@@ -1,32 +1,49 @@
 
 package com.saferent.dto.request;
 
-import com.saferent.entity.User.Role;
 import jakarta.validation.constraints.*;
 
-public record SignupRequestDTO(
+public class SignupRequestDTO {
 
     @NotBlank
-    @Size(max = 100)
-    String name,
+    private String name;
 
     @NotBlank
     @Email
-    @Size(max = 150)
-    String email,
+    private String email;
 
     @NotBlank
     @Pattern(regexp = "[0-9]{10}")
-    String phone,
+    private String phone;
 
     @NotBlank
     @Size(min = 6)
-    String password,
+    private String password;
 
     @NotBlank
-    String confirmPassword,
+    private String confirmPassword;
 
-    @NotNull
-    Role role
+    @NotBlank
+    @Pattern(regexp = "USER|OWNER")
+    private String role;
 
-) {}
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
+    }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+}

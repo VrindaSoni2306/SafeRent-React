@@ -1,19 +1,42 @@
 
 package com.saferent.dto.request;
 
-import com.saferent.entity.User.Role;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
-public record LoginRequestDTO(
+public class LoginRequestDTO {
 
     @NotBlank
     @Email
-    String email,
+    private String email;
 
     @NotBlank
-    String password,
+    private String password;
 
-    @NotNull
-    Role role
+    @NotBlank
+    private String role;
 
-) {}
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+}
