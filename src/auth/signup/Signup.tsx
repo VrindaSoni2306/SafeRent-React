@@ -1,5 +1,7 @@
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { signupUser } from "../../services/authService";
 import "./Signup.css";
 
 function Signup() {
@@ -14,8 +16,9 @@ function Signup() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSignup = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSignup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (password !== confirmPassword) {
@@ -23,14 +26,40 @@ function Signup() {
       return;
     }
 
-    console.log("Name:", name);
-    console.log("Email:", email);
-    console.log("Phone:", phone);
-    console.log("Role:", role);
+    setLoading(true);
 
-    alert("Signup successful! Please login to continue.");
+    try {
+      const data = {
+        name,
+        email,
+        phone,
+        password,
+        confirmPassword,
+        role,
+      };
 
-    navigate("/login");
+      const response = await signupUser(data);
+
+      alert(
+        typeof response === "string"
+          ? response
+          : response.message || "Signup successful!"
+      );
+
+      navigate("/login");
+
+    } catch (error: any) {
+      console.error("Signup error:", error);
+
+      alert(
+        error.response?.data?.message ||
+        error.response?.data ||
+        "Signup failed. Please try again."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleSignup = () => {
@@ -50,7 +79,6 @@ function Signup() {
 
           <div className="signup-form-group">
             <label>Full Name</label>
-
             <input
               type="text"
               placeholder="Enter your full name"
@@ -62,7 +90,6 @@ function Signup() {
 
           <div className="signup-form-group">
             <label>Email Address</label>
-
             <input
               type="email"
               placeholder="Enter your email"
@@ -74,7 +101,6 @@ function Signup() {
 
           <div className="signup-form-group">
             <label>Phone Number</label>
-
             <input
               type="tel"
               placeholder="Enter your phone number"
@@ -88,7 +114,6 @@ function Signup() {
 
           <div className="signup-form-group">
             <label>Register As</label>
-
             <select
               value={role}
               onChange={(event) => setRole(event.target.value)}
@@ -150,8 +175,12 @@ function Signup() {
             </div>
           </div>
 
-          <button type="submit" className="signup-button">
-            Create Account
+          <button
+            type="submit"
+            className="signup-button"
+            disabled={loading}
+          >
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
 
         </form>

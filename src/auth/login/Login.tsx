@@ -1,5 +1,7 @@
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { loginUser } from "../../services/authService";
 import "./Login.css";
 
 function Login() {
@@ -10,24 +12,54 @@ function Login() {
   const [role, setRole] = useState("USER");
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    console.log("Email:", email);
-    console.log("Role:", role);
+    setLoading(true);
 
-    alert("Login successful!");
+    try {
+      const response = await loginUser({
+        email,
+        password,
+        role,
+      });
 
-    if (role === "USER") {
-  navigate("/user/dashboard");
-}
-else if (role === "OWNER") {
-  navigate("/owner/dashboard");
-}
-else if (role === "ADMIN") {
-  navigate("/admin");
-}
+      if (!response.token || !response.role) {
+        throw new Error("Invalid login response from server");
+      }
+
+      // Save JWT token and role
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("role", response.role);
+
+      alert(response.message || "Login successful!");
+
+      // Navigate according to backend role
+      if (response.role === "USER") {
+        navigate("/user/dashboard");
+      } else if (response.role === "OWNER") {
+        navigate("/owner/dashboard");
+      } else if (response.role === "ADMIN") {
+        navigate("/admin");
+      } else {
+        alert("Unknown user role");
+      }
+
+    } catch (error: any) {
+      console.error("Login error:", error);
+
+      alert(
+        error.response?.data?.message ||
+        error.response?.data ||
+        error.message ||
+        "Login failed. Please check your credentials."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleLogin = () => {
@@ -94,8 +126,12 @@ else if (role === "ADMIN") {
             </select>
           </div>
 
-          <button type="submit" className="login-button">
-            Login
+          <button
+            type="submit"
+            className="login-button"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
 
         </form>
