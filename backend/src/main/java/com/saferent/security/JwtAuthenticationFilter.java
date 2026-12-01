@@ -11,7 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
+import org.springframework.http.HttpMethod;
 import java.io.IOException;
 import java.util.List;
 
@@ -23,7 +23,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public JwtAuthenticationFilter(JwtService jwtService) {
         this.jwtService = jwtService;
     }
+    @Override
+protected boolean shouldNotFilter(HttpServletRequest request) {
+    String path = request.getServletPath();
 
+    return path.equals("/api/auth/signup")
+            || path.equals("/api/auth/login");
+}
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,

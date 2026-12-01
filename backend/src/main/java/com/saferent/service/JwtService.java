@@ -10,8 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
-import java.util.Base64;
 
 @Service
 public class JwtService {
@@ -24,7 +24,7 @@ public class JwtService {
             @Value("${jwt.expiration}") long expiration) {
 
         this.key = Keys.hmacShaKeyFor(
-            Base64.getDecoder().decode(secret)
+                secret.getBytes(StandardCharsets.UTF_8)
         );
 
         this.expiration = expiration;

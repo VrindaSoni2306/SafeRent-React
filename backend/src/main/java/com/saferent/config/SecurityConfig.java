@@ -2,23 +2,20 @@
 package com.saferent.config;
 
 import com.saferent.security.JwtAuthenticationFilter;
+import java.util.List;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
-import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
@@ -33,14 +30,12 @@ public class SecurityConfig {
     public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration() {
         FilterRegistrationBean<JwtAuthenticationFilter> registration =
                 new FilterRegistrationBean<>(jwtFilter);
-
         registration.setEnabled(false);
         return registration;
     }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of(
@@ -59,7 +54,6 @@ public class SecurityConfig {
                 new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", config);
-
         return source;
     }
 
@@ -69,34 +63,35 @@ public class SecurityConfig {
 
         http
             .cors(Customizer.withDefaults())
-
             .csrf(csrf -> csrf.disable())
-
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+               
+                .requestMatchers(HttpMethod.GET, "/api/properties").permitAll()
+
+                // Public property listing
                 .requestMatchers(
-                    "/api/auth/signup",
-                    "/api/auth/login"
+                    HttpMethod.GET,
+                    "/api/properties",
+                    "/api/properties/**"
                 ).permitAll()
 
-                .requestMatchers("/api/admin/**")
-                .hasRole("ADMIN")
+                // Owner-only APIs
+                .requestMatchers("/api/owner/**").hasRole("OWNER")
 
-                .requestMatchers("/api/owner/**")
-                .hasRole("OWNER")
+                // User-only APIs
+                .requestMatchers("/api/user/**").hasRole("USER")
 
-                .requestMatchers("/api/user/**")
-                .hasRole("USER")
+                // Admin-only APIs
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                 .anyRequest().authenticated()
             )
-
             .addFilterBefore(
                 jwtFilter,
                 UsernamePasswordAuthenticationFilter.class

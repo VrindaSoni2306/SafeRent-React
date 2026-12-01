@@ -8,13 +8,22 @@ const api = axios.create({
   },
 });
 
-// Automatically attach JWT to protected API requests
+// Protected APIs ke liye JWT attach karo.
+// Signup aur login public hain, unke saath JWT nahi bhejna.
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const isPublicAuthRequest =
+      config.url?.startsWith("/auth/signup") ||
+      config.url?.startsWith("/auth/login");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (isPublicAuthRequest) {
+      config.headers.delete("Authorization");
+    } else {
+      const token = localStorage.getItem("token");
+
+      if (token) {
+        config.headers.set("Authorization", `Bearer ${token}`);
+      }
     }
 
     return config;

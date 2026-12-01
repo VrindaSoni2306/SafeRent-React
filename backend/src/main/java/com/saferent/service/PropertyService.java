@@ -1,0 +1,164 @@
+
+package com.saferent.service;
+
+import com.saferent.dto.request.PropertyRequestDTO;
+import com.saferent.dto.response.PropertyResponseDTO;
+import com.saferent.entity.Property;
+import com.saferent.entity.User;
+import com.saferent.repository.PropertyRepository;
+import com.saferent.repository.UserRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class PropertyService {
+
+    private final PropertyRepository propertyRepository;
+    private final UserRepository userRepository;
+
+    public PropertyService(
+            PropertyRepository propertyRepository,
+            UserRepository userRepository) {
+        this.propertyRepository = propertyRepository;
+        this.userRepository = userRepository;
+    }
+
+    private User getOwner(String ownerEmail) {
+        User owner = userRepository.findByEmail(ownerEmail)
+                .orElseThrow(() -> new RuntimeException("Owner not found"));
+
+        if (owner.getRole() != User.Role.OWNER) {
+            throw new RuntimeException("Only owners can manage properties");
+        }
+
+        return owner;
+    }
+
+    private void validateProperty(PropertyRequestDTO dto) {
+        if (dto.title() == null || dto.title().isBlank()) {
+            throw new RuntimeException("Property title is required");
+        }
+
+        if (dto.rent() == null || dto.rent() <= 0) {
+            throw new RuntimeException("Rent must be greater than zero");
+        }
+
+        if (dto.rooms() == null || dto.rooms() <= 0) {
+            throw new RuntimeException("Total rooms must be at least 1");
+        }
+
+        if (dto.availableRooms() == null
+                || dto.availableRooms() < 0
+                || dto.availableRooms() > dto.rooms()) {
+            throw new RuntimeException("Invalid available rooms");
+        }
+    }
+
+    @Transactional
+    public PropertyResponseDTO addProperty(
+            PropertyRequestDTO dto,
+            String ownerEmail) {
+
+        User owner = getOwner(ownerEmail);
+        validateProperty(dto);
+
+        Property property = new Property();
+        copyRequestToProperty(dto, property);
+        property.setStatus(Property.PropertyStatus.ACTIVE);
+        property.setOwner(owner);
+
+        Property saved = propertyRepository.save(property);
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponseDTO> getActiveProperties() {
+        return propertyRepository
+                .findByStatus(Property.PropertyStatus.ACTIVE)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponseDTO> getOwnerProperties(String ownerEmail) {
+        User owner = getOwner(ownerEmail);
+
+        return propertyRepository.findByOwnerId(owner.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public PropertyResponseDTO updateProperty(
+            Long propertyId,
+            PropertyRequestDTO dto,
+            String ownerEmail) {
+
+        User owner = getOwner(ownerEmail);
+        validateProperty(dto);
+
+        Property property = propertyRepository
+                .findByIdAndOwnerId(propertyId, owner.getId())
+                .orElseThrow(() -> new RuntimeException(
+                        "Property not found or you are not allowed to update it"));
+
+        copyRequestToProperty(dto, property);
+
+        Property updated = propertyRepository.save(property);
+        return toResponse(updated);
+    }
+
+    @Transactional
+    public void deleteProperty(Long propertyId, String ownerEmail) {
+        User owner = getOwner(ownerEmail);
+
+        Property property = propertyRepository
+                .findByIdAndOwnerId(propertyId, owner.getId())
+                .orElseThrow(() -> new RuntimeException(
+                        "Property not found or you are not allowed to delete it"));
+
+        propertyRepository.delete(property);
+    }
+
+    private void copyRequestToProperty(
+            PropertyRequestDTO dto,
+            Property property) {
+
+        property.setTitle(dto.title());
+        property.setDescription(dto.description());
+        property.setLocation(dto.location());
+        property.setAddress(dto.address());
+        property.setRent(dto.rent());
+        property.setPropertyType(dto.propertyType());
+        property.setRooms(dto.rooms());
+        property.setAvailableRooms(dto.availableRooms());
+        property.setAmenities(dto.amenities());
+        property.setImageUrl(dto.imageUrl());
+    }
+
+    private PropertyResponseDTO toResponse(Property property) {
+        User owner = property.getOwner();
+
+        return new PropertyResponseDTO(
+                property.getId(),
+                property.getTitle(),
+                property.getDescription(),
+                property.getLocation(),
+                property.getAddress(),
+                property.getRent(),
+                property.getPropertyType(),
+                property.getRooms(),
+                property.getAvailableRooms(),
+                property.getAmenities(),
+                property.getImageUrl(),
+                property.getStatus().name(),
+                owner.getName(),
+                owner.getEmail()
+        );
+    }
+}

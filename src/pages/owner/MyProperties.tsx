@@ -1,125 +1,212 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
+import api from '../../services/api';
 import './MyProperties.css';
 
 interface Property {
   id: number;
   title: string;
-  type: string;
+  description: string;
   location: string;
+  address: string;
   rent: number;
+  propertyType: string;
+  rooms: number;
   availableRooms: number;
-  status: 'Pending' | 'Approved' | 'Rejected';
+  amenities: string;
+  imageUrl: string;
+  status: string;
+  ownerName: string;
+  ownerEmail: string;
+}
+
+interface EditForm {
+  title: string;
+  propertyType: string;
+  location: string;
+  rent: string;
+  rooms: string;
+  availableRooms: string;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error
+  ) {
+    const response = (error as {
+      response?: { data?: { message?: string } }
+    }).response;
+
+    return response?.data?.message || 'Something went wrong.';
+  }
+
+  return 'Unable to connect to the server.';
 }
 
 function MyProperties() {
-  const [properties, setProperties] = useState<Property[]>([
-    {
-      id: 1,
-      title: 'Luxury Apartment',
-      type: 'Apartment',
-      location: 'Chandigarh',
-      rent: 15000,
-      availableRooms: 2,
-      status: 'Approved',
-    },
-    {
-      id: 2,
-      title: 'Modern House',
-      type: 'House',
-      location: 'Rajpura',
-      rent: 12000,
-      availableRooms: 3,
-      status: 'Pending',
-    },
-    {
-      id: 3,
-      title: 'Single Room',
-      type: 'Room',
-      location: 'Patiala',
-      rent: 5000,
-      availableRooms: 1,
-      status: 'Rejected',
-    },
-  ]);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
 
-  const [editingId, setEditingId] = useState<number | null>(null);
-
-  const [editForm, setEditForm] = useState({
+  const [editForm, setEditForm] = useState<EditForm>({
     title: '',
-    type: '',
+    propertyType: '',
     location: '',
     rent: '',
+    rooms: '',
     availableRooms: '',
   });
 
-  // Edit button
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchProperties = async () => {
+    try {
+      setLoading(true);
+      setError('');
+
+      const response = await api.get<Property[]>('/owner/properties');
+      setProperties(response.data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProperties();
+  }, []);
+
   const handleEdit = (property: Property) => {
-    setEditingId(property.id);
+    setEditingProperty(property);
 
     setEditForm({
       title: property.title,
-      type: property.type,
-      location: property.location,
+      propertyType: property.propertyType || '',
+      location: property.location || '',
       rent: String(property.rent),
+      rooms: String(property.rooms),
       availableRooms: String(property.availableRooms),
     });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Input changes
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    setEditForm({
-      ...editForm,
+    setEditForm((previous) => ({
+      ...previous,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
-  // Save updated property
-  const handleUpdate = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    setProperties((prevProperties) =>
-      prevProperties.map((property) =>
-        property.id === editingId
-          ? {
-              ...property,
-              title: editForm.title,
-              type: editForm.type,
-              location: editForm.location,
-              rent: Number(editForm.rent),
-              availableRooms: Number(editForm.availableRooms),
-            }
-          : property
-      )
-    );
+    if (!editingProperty) return;
 
-    setEditingId(null);
-    alert('Property updated successfully!');
+    const rooms = Number(editForm.rooms);
+    const availableRooms = Number(editForm.availableRooms);
+    const rent = Number(editForm.rent);
+
+    if (rent <= 0 || rooms <= 0) {
+      alert('Rent and total rooms must be greater than zero.');
+      return;
+    }
+
+    if (availableRooms < 0 || availableRooms > rooms) {
+      alert('Available rooms cannot be greater than total rooms.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError('');
+
+      const requestData = {
+        title: editForm.title,
+        description: editingProperty.description,
+        location: editForm.location,
+        address: editingProperty.address,
+        rent,
+        propertyType: editForm.propertyType,
+        rooms,
+        availableRooms,
+        amenities: editingProperty.amenities,
+        imageUrl: editingProperty.imageUrl,
+      };
+
+      const response = await api.put<Property>(
+        `/owner/properties/${editingProperty.id}`,
+        requestData
+      );
+
+      setProperties((previous) =>
+        previous.map((property) =>
+          property.id === editingProperty.id ? response.data : property
+        )
+      );
+
+      setEditingProperty(null);
+      alert('Property updated successfully!');
+    } catch (err) {
+      const message = getErrorMessage(err);
+      setError(message);
+      alert(message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Delete property
-  const handleDelete = (id: number) => {
-    const confirmDelete = window.confirm(
+  const handleDelete = async (id: number) => {
+    const confirmed = window.confirm(
       'Are you sure you want to delete this property?'
     );
 
-    if (confirmDelete) {
-      setProperties((prevProperties) =>
-        prevProperties.filter((property) => property.id !== id)
+    if (!confirmed) return;
+
+    try {
+      setError('');
+
+      await api.delete(`/owner/properties/${id}`);
+
+      setProperties((previous) =>
+        previous.filter((property) => property.id !== id)
       );
 
+      if (editingProperty?.id === id) {
+        setEditingProperty(null);
+      }
+
       alert('Property deleted successfully!');
+    } catch (err) {
+      const message = getErrorMessage(err);
+      setError(message);
+      alert(message);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="my-properties-container">
+        <h1>My Properties</h1>
+        <p>Loading your properties...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="my-properties-container">
       <h1>My Properties</h1>
       <p>Manage all your listed properties here.</p>
 
-      {/* Edit Form */}
-      {editingId !== null && (
+      {error && <p className="error-message">{error}</p>}
+
+      {editingProperty && (
         <form className="edit-property-form" onSubmit={handleUpdate}>
           <h2>Edit Property</h2>
 
@@ -134,15 +221,17 @@ function MyProperties() {
 
           <label>Property Type</label>
           <select
-            name="type"
-            value={editForm.type}
+            name="propertyType"
+            value={editForm.propertyType}
             onChange={handleChange}
             required
           >
+            <option value="">Select property type</option>
             <option value="Apartment">Apartment</option>
             <option value="House">House</option>
             <option value="Room">Room</option>
             <option value="Villa">Villa</option>
+            <option value="PG">PG</option>
           </select>
 
           <label>Location</label>
@@ -164,6 +253,16 @@ function MyProperties() {
             required
           />
 
+          <label>Total Rooms</label>
+          <input
+            type="number"
+            name="rooms"
+            value={editForm.rooms}
+            onChange={handleChange}
+            min="1"
+            required
+          />
+
           <label>Available Rooms</label>
           <input
             type="number"
@@ -171,15 +270,19 @@ function MyProperties() {
             value={editForm.availableRooms}
             onChange={handleChange}
             min="0"
+            max={editForm.rooms}
             required
           />
 
           <div className="edit-form-buttons">
-            <button type="submit">Save Changes</button>
+            <button type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
 
             <button
               type="button"
-              onClick={() => setEditingId(null)}
+              onClick={() => setEditingProperty(null)}
+              disabled={saving}
             >
               Cancel
             </button>
@@ -187,23 +290,37 @@ function MyProperties() {
         </form>
       )}
 
-      {/* Property Cards */}
       <div className="properties-list">
         {properties.length === 0 ? (
-          <p>No properties available.</p>
+          <p>No properties available. Add your first property.</p>
         ) : (
           properties.map((property) => (
             <div className="property-card" key={property.id}>
               <h2>{property.title}</h2>
 
-              <p><strong>Type:</strong> {property.type}</p>
-              <p><strong>Location:</strong> {property.location}</p>
-              <p><strong>Monthly Rent:</strong> ₹{property.rent}</p>
+              <p>
+                <strong>Type:</strong> {property.propertyType}
+              </p>
+
+              <p>
+                <strong>Location:</strong> {property.location}
+              </p>
+
+              <p>
+                <strong>Monthly Rent:</strong> ₹{property.rent}
+              </p>
+
+              <p>
+                <strong>Total Rooms:</strong> {property.rooms}
+              </p>
+
               <p>
                 <strong>Available Rooms:</strong> {property.availableRooms}
               </p>
 
-              <span className={`status ${property.status.toLowerCase()}`}>
+              <span
+                className={`status ${property.status.toLowerCase()}`}
+              >
                 {property.status}
               </span>
 
