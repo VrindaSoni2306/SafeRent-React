@@ -1,4 +1,3 @@
-
 package com.saferent.security;
 
 import com.saferent.service.JwtService;
@@ -11,7 +10,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.http.HttpMethod;
 import java.io.IOException;
 import java.util.List;
 

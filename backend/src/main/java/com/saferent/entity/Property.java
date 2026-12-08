@@ -1,4 +1,3 @@
-
 package com.saferent.entity;
 
 import jakarta.persistence.*;
@@ -36,14 +35,14 @@ public class Property {
     private String imageUrl;
 
     @Enumerated(EnumType.STRING)
-    private PropertyStatus status = PropertyStatus.ACTIVE;
+    private PropertyStatus status = PropertyStatus.PENDING;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
     public enum PropertyStatus {
-        ACTIVE, INACTIVE
+        PENDING, APPROVED, ACTIVE, INACTIVE
     }
 
     public Property() {

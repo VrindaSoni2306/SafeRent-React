@@ -1,4 +1,3 @@
-
 package com.saferent.service;
 
 import com.saferent.entity.Booking;
@@ -37,16 +36,15 @@ public class BookingService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Property property = propertyRepository.findById(request.getPropertyId())
-                .filter(p -> p.getStatus() == Property.PropertyStatus.ACTIVE)
+                .filter(p -> p.getStatus() == Property.PropertyStatus.ACTIVE
+                        || p.getStatus() == Property.PropertyStatus.APPROVED)
                 .orElseThrow(() -> new RuntimeException("Property not available"));
 
         boolean alreadyBooked = bookingRepository.findByUserId(user.getId())
                 .stream()
-                .anyMatch(b ->
-                    b.getProperty().getId().equals(property.getId()) &&
-                    (b.getStatus() == Booking.BookingStatus.PENDING ||
-                     b.getStatus() == Booking.BookingStatus.APPROVED)
-                );
+                .anyMatch(b -> b.getProperty().getId().equals(property.getId())
+                        && (b.getStatus() == Booking.BookingStatus.PENDING
+                        || b.getStatus() == Booking.BookingStatus.APPROVED));
 
         if (alreadyBooked) {
             throw new RuntimeException("Active booking already exists");
@@ -57,7 +55,7 @@ public class BookingService {
         booking.setProperty(property);
         booking.setStatus(Booking.BookingStatus.PENDING);
 
-        return convertToResponse(bookingRepository.save(booking));
+        return convertToOwnerResponse(bookingRepository.save(booking));
     }
 
     // Get My Bookings
@@ -65,16 +63,14 @@ public class BookingService {
 
         return bookingRepository.findByUserId(userId)
                 .stream()
-                .map(this::convertToResponse)
+                .map(this::convertToOwnerResponse)
                 .toList();
     }
 
     // Get Booking Details
     public BookingResponse getBookingDetails(Long bookingId, Long userId) {
 
-        Booking booking = getUserBooking(bookingId, userId);
-
-        return convertToResponse(booking);
+        return convertToOwnerResponse(getUserBooking(bookingId, userId));
     }
 
     // Cancel Booking
@@ -87,8 +83,49 @@ public class BookingService {
         }
 
         booking.setStatus(Booking.BookingStatus.CANCELLED);
+        return convertToOwnerResponse(bookingRepository.save(booking));
+    }
 
-        return convertToResponse(bookingRepository.save(booking));
+    // Get bookings for property owner
+    public List<BookingResponse> getOwnerBookings(String ownerEmail) {
+        User owner = getOwner(ownerEmail);
+        return bookingRepository.findByPropertyOwnerId(owner.getId())
+                .stream()
+                .map(this::convertToOwnerResponse)
+                .toList();
+    }
+
+    // Update booking status by property owner
+    public BookingResponse updateOwnerBookingStatus(Long bookingId, String status, String ownerEmail) {
+        User owner = getOwner(ownerEmail);
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+        if (!booking.getProperty().getOwner().getId().equals(owner.getId())) {
+            throw new RuntimeException("You are not allowed to manage this booking");
+        }
+
+        if (status == null) {
+            throw new RuntimeException("Booking status is required");
+        }
+
+        String normalizedStatus = status.toUpperCase();
+        if (!normalizedStatus.equals("APPROVED") && !normalizedStatus.equals("REJECTED")) {
+            throw new RuntimeException("Status must be APPROVED or REJECTED");
+        }
+
+        booking.setStatus(Booking.BookingStatus.valueOf(normalizedStatus));
+        return convertToOwnerResponse(bookingRepository.save(booking));
+    }
+
+    // Get owner by email
+    private User getOwner(String ownerEmail) {
+        User owner = userRepository.findByEmail(ownerEmail)
+                .orElseThrow(() -> new RuntimeException("Owner not found"));
+        if (owner.getRole() != User.Role.OWNER) {
+            throw new RuntimeException("Only owners can manage booking requests");
+        }
+        return owner;
     }
 
     // Verify booking belongs to user
@@ -104,10 +141,11 @@ public class BookingService {
         return booking;
     }
 
-    // Convert Entity to Response
-    private BookingResponse convertToResponse(Booking booking) {
+    // Convert Entity to Response for owner
+    private BookingResponse convertToOwnerResponse(Booking booking) {
 
         Property property = booking.getProperty();
+        User user = booking.getUser();
 
         return new BookingResponse(
                 booking.getId(),
@@ -116,7 +154,9 @@ public class BookingService {
                 property.getLocation(),
                 property.getRent(),
                 booking.getBookingDate(),
-                booking.getStatus().name()
+                booking.getStatus().name(),
+                user.getName(),
+                user.getEmail()
         );
     }
 }

@@ -1,4 +1,3 @@
-
 package com.saferent.repository;
 
 import com.saferent.entity.Property;
@@ -14,6 +13,8 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
     List<Property> findByOwnerId(Long ownerId);
 
     List<Property> findByStatus(Property.PropertyStatus status);
+
+    List<Property> findByStatusIn(List<Property.PropertyStatus> statuses);
 
     Optional<Property> findByIdAndOwnerId(Long id, Long ownerId);
 }

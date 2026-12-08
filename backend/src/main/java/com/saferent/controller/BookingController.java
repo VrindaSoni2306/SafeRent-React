@@ -1,15 +1,15 @@
-
 package com.saferent.controller;
 
 import com.saferent.service.BookingService;
 import com.saferent.dto.request.BookingRequest;
 import com.saferent.dto.response.BookingResponse;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/bookings")
+@RequestMapping("/api")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -19,21 +19,21 @@ public class BookingController {
     }
 
     // Create Booking
-    @PostMapping
+    @PostMapping("/bookings")
     public BookingResponse createBooking(
             @RequestBody BookingRequest request) {
         return bookingService.createBooking(request);
     }
 
     // My Bookings
-    @GetMapping("/my-bookings")
+    @GetMapping("/bookings/my-bookings")
     public List<BookingResponse> getMyBookings(
             @RequestParam Long userId) {
         return bookingService.getMyBookings(userId);
     }
 
     // Booking Details
-    @GetMapping("/{bookingId}")
+    @GetMapping("/bookings/{bookingId}")
     public BookingResponse getBookingDetails(
             @PathVariable Long bookingId,
             @RequestParam Long userId) {
@@ -41,10 +41,29 @@ public class BookingController {
     }
 
     // Cancel Booking
-    @PutMapping("/{bookingId}/cancel")
+    @PutMapping("/bookings/{bookingId}/cancel")
     public BookingResponse cancelBooking(
             @PathVariable Long bookingId,
             @RequestParam Long userId) {
         return bookingService.cancelBooking(bookingId, userId);
+    }
+
+    // Owner Bookings
+    @GetMapping("/owner/bookings")
+    public List<BookingResponse> getOwnerBookings(Authentication authentication) {
+        return bookingService.getOwnerBookings(authentication.getName());
+    }
+
+    // Update Owner Booking Status
+    @PutMapping("/owner/bookings/{bookingId}/{status}")
+    public BookingResponse updateOwnerBookingStatus(
+            @PathVariable Long bookingId,
+            @PathVariable String status,
+            Authentication authentication) {
+        return bookingService.updateOwnerBookingStatus(
+                bookingId,
+                status,
+                authentication.getName()
+        );
     }
 }

@@ -1,8 +1,8 @@
-
 package com.saferent.controller;
 
 import com.saferent.dto.request.PropertyRequestDTO;
 import com.saferent.dto.response.PropertyResponseDTO;
+import com.saferent.dto.response.OwnerDashboardResponse;
 import com.saferent.service.PropertyService;
 
 import jakarta.validation.Valid;
@@ -30,6 +30,11 @@ public class PropertyController {
         return ResponseEntity.ok(propertyService.getActiveProperties());
     }
 
+    @GetMapping("/properties/{id}")
+    public ResponseEntity<PropertyResponseDTO> getProperty(@PathVariable Long id) {
+        return ResponseEntity.ok(propertyService.getPublicProperty(id));
+    }
+
     // Owner adds property
     @PostMapping("/owner/properties")
     public ResponseEntity<PropertyResponseDTO> addProperty(
@@ -51,6 +56,14 @@ public class PropertyController {
 
         return ResponseEntity.ok(
                 propertyService.getOwnerProperties(authentication.getName())
+        );
+    }
+
+    @GetMapping("/owner/stats")
+    public ResponseEntity<OwnerDashboardResponse> getOwnerStats(
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                propertyService.getOwnerDashboardStats(authentication.getName())
         );
     }
 

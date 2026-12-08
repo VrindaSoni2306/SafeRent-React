@@ -6,8 +6,10 @@ import com.saferent.dto.response.AuthResponseDTO;
 import com.saferent.entity.User;
 import com.saferent.repository.UserRepository;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -49,19 +51,27 @@ public class AuthService {
     public AuthResponseDTO login(LoginRequestDTO dto) {
 
         User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid email or password"));
 
         if (user.getPassword() == null ||
             !passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Invalid email or password");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password");
         }
 
         if (!user.getRole().name().equals(dto.getRole())) {
-            throw new RuntimeException("Invalid email or password");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password");
         }
 
         if (user.getAccountStatus() != User.AccountStatus.ACTIVE) {
-            throw new RuntimeException("Account is blocked");
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Account is blocked");
         }
 
         String token = jwtService.generateToken(

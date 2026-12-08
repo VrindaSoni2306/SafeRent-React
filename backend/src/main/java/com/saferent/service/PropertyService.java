@@ -1,8 +1,8 @@
-
 package com.saferent.service;
 
 import com.saferent.dto.request.PropertyRequestDTO;
 import com.saferent.dto.response.PropertyResponseDTO;
+import com.saferent.dto.response.OwnerDashboardResponse;
 import com.saferent.entity.Property;
 import com.saferent.entity.User;
 import com.saferent.repository.PropertyRepository;
@@ -41,15 +41,30 @@ public class PropertyService {
         if (dto.title() == null || dto.title().isBlank()) {
             throw new RuntimeException("Property title is required");
         }
-
+        if (dto.location() == null || dto.location().isBlank()) {
+            throw new RuntimeException("Location is required");
+        }
+        if (dto.address() == null || dto.address().isBlank()) {
+            throw new RuntimeException("Full address is required");
+        }
+        if (dto.propertyType() == null || dto.propertyType().isBlank()) {
+            throw new RuntimeException("Property type is required");
+        }
+        if (dto.description() == null || dto.description().isBlank()) {
+            throw new RuntimeException("Description is required");
+        }
+        if (dto.amenities() == null || dto.amenities().isBlank()) {
+            throw new RuntimeException("Amenities are required");
+        }
+        if (dto.imageUrl() == null || dto.imageUrl().isBlank()) {
+            throw new RuntimeException("Image URL is required");
+        }
         if (dto.rent() == null || dto.rent() <= 0) {
             throw new RuntimeException("Rent must be greater than zero");
         }
-
         if (dto.rooms() == null || dto.rooms() <= 0) {
             throw new RuntimeException("Total rooms must be at least 1");
         }
-
         if (dto.availableRooms() == null
                 || dto.availableRooms() < 0
                 || dto.availableRooms() > dto.rooms()) {
@@ -58,26 +73,44 @@ public class PropertyService {
     }
 
     @Transactional
-    public PropertyResponseDTO addProperty(
-            PropertyRequestDTO dto,
-            String ownerEmail) {
-
+    public PropertyResponseDTO addProperty(PropertyRequestDTO dto, String ownerEmail) {
         User owner = getOwner(ownerEmail);
         validateProperty(dto);
 
         Property property = new Property();
         copyRequestToProperty(dto, property);
-        property.setStatus(Property.PropertyStatus.ACTIVE);
+        property.setStatus(Property.PropertyStatus.PENDING);
         property.setOwner(owner);
 
-        Property saved = propertyRepository.save(property);
-        return toResponse(saved);
+        return toResponse(propertyRepository.save(property));
     }
 
     @Transactional(readOnly = true)
     public List<PropertyResponseDTO> getActiveProperties() {
-        return propertyRepository
-                .findByStatus(Property.PropertyStatus.ACTIVE)
+        return propertyRepository.findByStatusIn(List.of(
+                        Property.PropertyStatus.APPROVED,
+                        Property.PropertyStatus.ACTIVE))
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PropertyResponseDTO getPublicProperty(Long propertyId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new RuntimeException("Property not found"));
+
+        if (property.getStatus() != Property.PropertyStatus.APPROVED
+                && property.getStatus() != Property.PropertyStatus.ACTIVE) {
+            throw new RuntimeException("Property is not available");
+        }
+
+        return toResponse(property);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PropertyResponseDTO> getAllProperties() {
+        return propertyRepository.findAll()
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -93,11 +126,25 @@ public class PropertyService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public OwnerDashboardResponse getOwnerDashboardStats(String ownerEmail) {
+        User owner = getOwner(ownerEmail);
+        List<Property> properties = propertyRepository.findByOwnerId(owner.getId());
+
+        long approved = properties.stream()
+                .filter(property -> property.getStatus() == Property.PropertyStatus.APPROVED
+                        || property.getStatus() == Property.PropertyStatus.ACTIVE)
+                .count();
+        long pending = properties.stream()
+                .filter(property -> property.getStatus() == Property.PropertyStatus.PENDING)
+                .count();
+
+        return new OwnerDashboardResponse(properties.size(), approved, pending);
+    }
+
     @Transactional
     public PropertyResponseDTO updateProperty(
-            Long propertyId,
-            PropertyRequestDTO dto,
-            String ownerEmail) {
+            Long propertyId, PropertyRequestDTO dto, String ownerEmail) {
 
         User owner = getOwner(ownerEmail);
         validateProperty(dto);
@@ -108,9 +155,7 @@ public class PropertyService {
                         "Property not found or you are not allowed to update it"));
 
         copyRequestToProperty(dto, property);
-
-        Property updated = propertyRepository.save(property);
-        return toResponse(updated);
+        return toResponse(propertyRepository.save(property));
     }
 
     @Transactional
@@ -125,10 +170,7 @@ public class PropertyService {
         propertyRepository.delete(property);
     }
 
-    private void copyRequestToProperty(
-            PropertyRequestDTO dto,
-            Property property) {
-
+    private void copyRequestToProperty(PropertyRequestDTO dto, Property property) {
         property.setTitle(dto.title());
         property.setDescription(dto.description());
         property.setLocation(dto.location());
