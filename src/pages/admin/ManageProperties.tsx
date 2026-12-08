@@ -1,19 +1,65 @@
 
-import React from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import api from "../../services/api";
 import "./ManageProperties.css";
 
+interface AdminProperty {
+  id: number;
+  title: string;
+  ownerName: string;
+  location: string;
+  status: string;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 403) {
+      return "Access denied. Sign in with an admin account to view properties.";
+    }
+    if (error.response) {
+      return `Unable to load properties (HTTP ${error.response.status}).`;
+    }
+    return "Unable to connect to the server.";
+  }
+  return "Unable to load properties.";
+}
+
 const ManageProperties = () => {
-  const properties = [
-    ["Modern 2 BHK", "Rahul Sharma", "Panipat", "Pending"],
-    ["Luxury Villa", "Priya Verma", "Delhi", "Approved"],
-    ["Studio Apartment", "Amit Kumar", "Karnal", "Pending"],
-    ["Family House", "Neha Gupta", "Chandigarh", "Rejected"],
-  ];
+  const [properties, setProperties] = useState<AdminProperty[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadProperties = async () => {
+      try {
+        const response = await api.get<AdminProperty[]>("/admin/properties");
+        if (active) {
+          setProperties(response.data);
+        }
+      } catch (requestError: unknown) {
+        if (active) {
+          setError(getErrorMessage(requestError));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadProperties();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="manage-properties">
       <h1>Manage Properties</h1>
-      <p>View and manage all listed properties.</p>
+      <p>View owner-submitted properties and their approval status.</p>
 
       <div className="property-table">
         <table>
@@ -27,19 +73,26 @@ const ManageProperties = () => {
           </thead>
 
           <tbody>
-            {properties.map((p, i) => (
-              <tr key={i}>
-                {p.map((item, j) => (
-                  <td key={j}>
-                    {j === 3 ? (
-                      <span className={`property-status ${item.toLowerCase()}`}>
-                        {item}
-                      </span>
-                    ) : item}
+            {loading ? (
+              <tr><td colSpan={4}>Loading properties...</td></tr>
+            ) : error ? (
+              <tr><td colSpan={4} role="alert">{error}</td></tr>
+            ) : properties.length === 0 ? (
+              <tr><td colSpan={4}>No properties have been submitted yet.</td></tr>
+            ) : (
+              properties.map((property) => (
+                <tr key={property.id}>
+                  <td>{property.title}</td>
+                  <td>{property.ownerName}</td>
+                  <td>{property.location}</td>
+                  <td>
+                    <span className={`property-status ${property.status.toLowerCase()}`}>
+                      {property.status}
+                    </span>
                   </td>
-                ))}
-              </tr>
-            ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

@@ -1,8 +1,35 @@
 
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import axios from "axios";
 import { loginUser } from "../../services/authService";
 import "./Login.css";
+
+function getLoginErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) {
+      return "Invalid email or password. Passwords are case-sensitive.";
+    }
+
+    const data: unknown = error.response?.data;
+    if (typeof data === "string" && data) {
+      return data;
+    }
+    if (data && typeof data === "object") {
+      if ("detail" in data && typeof data.detail === "string") {
+        return data.detail;
+      }
+      if ("message" in data && typeof data.message === "string") {
+        return data.message;
+      }
+    }
+    if (!error.response) {
+      return "Unable to connect to the server.";
+    }
+  }
+
+  return error instanceof Error ? error.message : "Login failed. Please try again.";
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -47,15 +74,10 @@ function Login() {
         alert("Unknown user role");
       }
 
-    } catch (error: any) {
-      console.error("Login error:", error);
-
-      alert(
-        error.response?.data?.message ||
-        error.response?.data ||
-        error.message ||
-        "Login failed. Please check your credentials."
-      );
+    } catch (error: unknown) {
+      const message = getLoginErrorMessage(error);
+      console.error("Login failed:", message);
+      alert(message);
 
     } finally {
       setLoading(false);

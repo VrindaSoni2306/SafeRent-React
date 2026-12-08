@@ -61,6 +61,16 @@
   color: #C62828;
 }
 
+.property-status.active {
+  background: #E8F7ED;
+  color: #267A42;
+}
+
+.property-status.inactive {
+  background: #EEEEEE;
+  color: #555;
+}
+
 @media (max-width: 600px) {
   .manage-properties {
     padding: 18px;

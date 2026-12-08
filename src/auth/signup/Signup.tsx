@@ -1,6 +1,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import axios from "axios";
 import { signupUser } from "../../services/authService";
 import "./Signup.css";
 
@@ -48,14 +49,29 @@ function Signup() {
 
       navigate("/login");
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Signup error:", error);
 
-      alert(
-        error.response?.data?.message ||
-        error.response?.data ||
-        "Signup failed. Please try again."
-      );
+      if (axios.isAxiosError(error) && !error.response) {
+        alert(
+          "Cannot reach the SafeRent API. Check that the backend is running on port 8080."
+        );
+      } else {
+        const responseData = axios.isAxiosError(error)
+          ? error.response?.data
+          : undefined;
+        const message =
+          typeof responseData === "string"
+            ? responseData
+            : typeof responseData === "object" &&
+                responseData !== null &&
+                "message" in responseData &&
+                typeof responseData.message === "string"
+              ? responseData.message
+              : "Signup failed. Please try again.";
+
+        alert(message);
+      }
 
     } finally {
       setLoading(false);

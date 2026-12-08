@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import './MyProperties.css';
@@ -24,9 +23,13 @@ interface EditForm {
   title: string;
   propertyType: string;
   location: string;
+  address: string;
+  description: string;
   rent: string;
   rooms: string;
   availableRooms: string;
+  amenities: string;
+  imageUrl: string;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -53,14 +56,19 @@ function MyProperties() {
     title: '',
     propertyType: '',
     location: '',
+    address: '',
+    description: '',
     rent: '',
     rooms: '',
     availableRooms: '',
+    amenities: '',
+    imageUrl: '',
   });
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const fetchProperties = async () => {
     try {
@@ -87,9 +95,13 @@ function MyProperties() {
       title: property.title,
       propertyType: property.propertyType || '',
       location: property.location || '',
+      address: property.address || '',
+      description: property.description || '',
       rent: String(property.rent),
       rooms: String(property.rooms),
       availableRooms: String(property.availableRooms),
+      amenities: property.amenities || '',
+      imageUrl: property.imageUrl || '',
     });
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -114,30 +126,31 @@ function MyProperties() {
     const rent = Number(editForm.rent);
 
     if (rent <= 0 || rooms <= 0) {
-      alert('Rent and total rooms must be greater than zero.');
+      setError('Rent and total rooms must be greater than zero.');
       return;
     }
 
     if (availableRooms < 0 || availableRooms > rooms) {
-      alert('Available rooms cannot be greater than total rooms.');
+      setError('Available rooms cannot be greater than total rooms.');
       return;
     }
 
     try {
       setSaving(true);
       setError('');
+      setSuccess('');
 
       const requestData = {
         title: editForm.title,
-        description: editingProperty.description,
+        description: editForm.description,
         location: editForm.location,
-        address: editingProperty.address,
+        address: editForm.address,
         rent,
         propertyType: editForm.propertyType,
         rooms,
         availableRooms,
-        amenities: editingProperty.amenities,
-        imageUrl: editingProperty.imageUrl,
+        amenities: editForm.amenities,
+        imageUrl: editForm.imageUrl,
       };
 
       const response = await api.put<Property>(
@@ -152,11 +165,9 @@ function MyProperties() {
       );
 
       setEditingProperty(null);
-      alert('Property updated successfully!');
+      setSuccess('Property updated successfully.');
     } catch (err) {
-      const message = getErrorMessage(err);
-      setError(message);
-      alert(message);
+      setError(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -171,6 +182,7 @@ function MyProperties() {
 
     try {
       setError('');
+      setSuccess('');
 
       await api.delete(`/owner/properties/${id}`);
 
@@ -182,11 +194,9 @@ function MyProperties() {
         setEditingProperty(null);
       }
 
-      alert('Property deleted successfully!');
+      setSuccess('Property deleted successfully.');
     } catch (err) {
-      const message = getErrorMessage(err);
-      setError(message);
-      alert(message);
+      setError(getErrorMessage(err));
     }
   };
 
@@ -205,6 +215,7 @@ function MyProperties() {
       <p>Manage all your listed properties here.</p>
 
       {error && <p className="error-message">{error}</p>}
+      {success && <p className="success-message">{success}</p>}
 
       {editingProperty && (
         <form className="edit-property-form" onSubmit={handleUpdate}>
@@ -243,35 +254,37 @@ function MyProperties() {
             required
           />
 
-          <label>Monthly Rent (₹)</label>
+          <label>Full Address</label>
           <input
-            type="number"
-            name="rent"
-            value={editForm.rent}
+            type="text"
+            name="address"
+            value={editForm.address}
             onChange={handleChange}
-            min="1"
             required
           />
 
-          <label>Total Rooms</label>
-          <input
-            type="number"
-            name="rooms"
-            value={editForm.rooms}
-            onChange={handleChange}
-            min="1"
+          <label>Description</label>
+          <textarea
+            name="description"
+            value={editForm.description}
+            onChange={(e) => setEditForm((previous) => ({ ...previous, description: e.target.value }))}
             required
           />
 
-          <label>Available Rooms</label>
+          <label>Amenities</label>
           <input
-            type="number"
-            name="availableRooms"
-            value={editForm.availableRooms}
+            type="text"
+            name="amenities"
+            value={editForm.amenities}
             onChange={handleChange}
-            min="0"
-            max={editForm.rooms}
-            required
+          />
+
+          <label>Image URL</label>
+          <input
+            type="url"
+            name="imageUrl"
+            value={editForm.imageUrl}
+            onChange={handleChange}
           />
 
           <div className="edit-form-buttons">
