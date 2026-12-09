@@ -188,6 +188,38 @@
   border-radius: 8px;
 }
 
+.booking-row > a {
+  color: #9333ea;
+  font-weight: 600;
+}
+
+.booking-row .status.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.booking-row .status.rejected,
+.booking-row .status.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.booking-empty,
+.dashboard-error {
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.booking-empty {
+  color: #777;
+}
+
+.dashboard-error {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
 .status {
   padding: 7px 12px;
   border-radius: 20px;

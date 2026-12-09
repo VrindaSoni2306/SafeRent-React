@@ -1,34 +1,77 @@
-
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../../services/api';
+import {
+  getMyBookings,
+  getRequestErrorMessage,
+  type Booking,
+} from '../../services/bookingService';
 import './UserDashboard.css';
 
+interface UserProfile {
+  name: string;
+}
+
+interface DashboardStats {
+  totalBookings: number;
+  pendingBookings: number;
+  approvedBookings: number;
+}
+
+function formatBookingDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
+
 function UserDashboard() {
-  const userName = 'Vanshdeep';
+  const [userName, setUserName] = useState('');
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        setError('');
+        const [profileResponse, statsResponse, myBookings] = await Promise.all([
+          api.get<UserProfile>('/users/me'),
+          api.get<DashboardStats>('/users/me/dashboard'),
+          getMyBookings(),
+        ]);
+        setUserName(profileResponse.data.name);
+        setStats(statsResponse.data);
+        setBookings(myBookings);
+      } catch (requestError) {
+        setError(getRequestErrorMessage(requestError));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchDashboard();
+  }, []);
 
   return (
     <div className="user-dashboard">
-
-      {/* Welcome Section */}
       <section className="dashboard-welcome">
         <div>
           <p className="welcome-label">USER DASHBOARD</p>
-          <h1>Welcome back, {userName}! 👋</h1>
+          <h1>Welcome back{userName ? `, ${userName}` : ''}! 👋</h1>
           <p>Manage your bookings and find your perfect place with SafeRent.</p>
         </div>
-
-        <div className="welcome-icon">
-          🏠
-        </div>
+        <div className="welcome-icon">🏠</div>
       </section>
 
-      {/* Dashboard Statistics */}
-      <section className="dashboard-stats">
+      {error && <p className="dashboard-error" role="alert">{error}</p>}
 
+      <section className="dashboard-stats">
         <div className="stat-card">
           <div className="stat-icon pink-icon">🏠</div>
           <div>
             <h3>Total Bookings</h3>
-            <h2>05</h2>
-            <p>All your bookings</p>
+            <h2>{loading ? '...' : stats?.totalBookings ?? 0}</h2>
+            <p>All your booking requests</p>
           </div>
         </div>
 
@@ -36,65 +79,55 @@ function UserDashboard() {
           <div className="stat-icon purple-icon">⏳</div>
           <div>
             <h3>Pending Bookings</h3>
-            <h2>02</h2>
-            <p>Waiting for approval</p>
+            <h2>{loading ? '...' : stats?.pendingBookings ?? 0}</h2>
+            <p>Waiting for owner review</p>
           </div>
         </div>
 
         <div className="stat-card">
           <div className="stat-icon green-icon">✓</div>
           <div>
-            <h3>Confirmed Bookings</h3>
-            <h2>03</h2>
-            <p>Successfully approved</p>
+            <h3>Approved Bookings</h3>
+            <h2>{loading ? '...' : stats?.approvedBookings ?? 0}</h2>
+            <p>Approved by the owner</p>
           </div>
         </div>
-
       </section>
 
-      {/* Quick Actions */}
       <section className="quick-actions">
         <h2>Quick Actions</h2>
-
         <div className="action-container">
-
-          <a href="/properties" className="action-card">
+          <Link to="/properties" className="action-card">
             <span>🔍</span>
             <div>
               <h3>Explore Properties</h3>
               <p>Find your perfect rental home.</p>
             </div>
-          </a>
-
-          <a href="/user/bookings" className="action-card">
+          </Link>
+          <Link to="/user/bookings" className="action-card">
             <span>📋</span>
             <div>
               <h3>My Bookings</h3>
               <p>Check your booking status.</p>
             </div>
-          </a>
-
-          <a href="/user/profile" className="action-card">
+          </Link>
+          <Link to="/user/profile" className="action-card">
             <span>👤</span>
             <div>
               <h3>My Profile</h3>
               <p>View and update your details.</p>
             </div>
-          </a>
-
+          </Link>
         </div>
       </section>
 
-      {/* Recent Bookings */}
       <section className="recent-bookings">
-
         <div className="section-heading">
           <h2>Recent Bookings</h2>
-          <a href="/user/bookings">View All →</a>
+          <Link to="/user/bookings">View All →</Link>
         </div>
 
         <div className="booking-table">
-
           <div className="booking-row booking-header">
             <span>Property</span>
             <span>Booking Date</span>
@@ -102,31 +135,24 @@ function UserDashboard() {
             <span>Status</span>
           </div>
 
-          <div className="booking-row">
-            <span>Sunshine PG</span>
-            <span>20 Nov 2026</span>
-            <span>₹6,000</span>
-            <span className="status confirmed">Confirmed</span>
-          </div>
-
-          <div className="booking-row">
-            <span>Royal Residency</span>
-            <span>22 Nov 2026</span>
-            <span>₹8,500</span>
-            <span className="status pending">Pending</span>
-          </div>
-
-          <div className="booking-row">
-            <span>Green Valley Flat</span>
-            <span>24 Nov 2026</span>
-            <span>₹12,000</span>
-            <span className="status confirmed">Confirmed</span>
-          </div>
-
+          {loading ? (
+            <p className="booking-empty">Loading bookings...</p>
+          ) : bookings.length ? (
+            bookings.slice(0, 5).map((booking) => (
+              <div className="booking-row" key={booking.id}>
+                <Link to={`/property/${booking.propertyId}`}>{booking.propertyTitle}</Link>
+                <span>{formatBookingDate(booking.bookingDate)}</span>
+                <span>₹{booking.rent.toLocaleString('en-IN')}</span>
+                <span className={`status ${booking.status.toLowerCase()}`}>
+                  {booking.status}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="booking-empty">You have no bookings yet. Explore properties to get started.</p>
+          )}
         </div>
-
       </section>
-
     </div>
   );
 }

@@ -1,0 +1,2 @@
+ALTER TABLE properties
+    MODIFY COLUMN image_url VARCHAR(2048) NULL;

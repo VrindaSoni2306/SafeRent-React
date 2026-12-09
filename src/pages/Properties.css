@@ -83,6 +83,18 @@
   gap: 25px;
 }
 
+.property-state {
+  text-align: center;
+  padding: 50px;
+  color: #777;
+  background: white;
+  border-radius: 12px;
+}
+
+.property-error {
+  color: #c6284d;
+}
+
 /* No Properties Found */
 
 .no-properties {
@@ -90,6 +102,8 @@
   padding: 50px;
   color: #777;
   grid-column: 1 / -1;
+  background: white;
+  border-radius: 12px;
 }
 
 /* Responsive Design */

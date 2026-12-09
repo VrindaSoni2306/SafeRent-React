@@ -82,6 +82,18 @@
   opacity: 0.9;
 }
 
+/* Error Styling */
+
+.owner-error {
+  max-width: 1000px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fde8ed;
+  color: #c6284d;
+  font-weight: 600;
+}
+
 /* Responsive */
 
 @media (max-width: 900px) {

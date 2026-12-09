@@ -49,6 +49,19 @@
   cursor: pointer;
 }
 
+.block-btn:disabled,
+.unblock-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.users-error {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c !important;
+}
+
 .block-btn {
   background: #D946A8;
 }

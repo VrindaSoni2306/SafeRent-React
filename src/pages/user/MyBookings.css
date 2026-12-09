@@ -118,6 +118,39 @@
   color: #dc2626;
 }
 
+.booking-status.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.booking-status.rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.booking-page-error,
+.booking-page-success,
+.booking-empty {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border-radius: 8px;
+}
+
+.booking-page-error {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.booking-page-success {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.booking-empty {
+  color: #777;
+  background: #fff;
+}
+
 /* View Details Button */
 .booking-details-btn {
   background: linear-gradient(135deg, #d946a8, #9333ea);

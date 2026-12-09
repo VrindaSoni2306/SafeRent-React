@@ -68,6 +68,30 @@
   color: #c6284d;
 }
 
+.booking-status.approved {
+  background-color: #e8f8ef;
+  color: #16834b;
+}
+
+.booking-success,
+.booking-error {
+  max-width: 1000px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.booking-success {
+  background: #e8f8ef;
+  color: #16834b;
+}
+
+.booking-error {
+  background: #fde8ed;
+  color: #c6284d;
+}
+
 .booking-actions {
   display: flex;
   gap: 10px;

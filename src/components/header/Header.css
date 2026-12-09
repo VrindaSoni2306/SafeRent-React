@@ -29,3 +29,17 @@
 .header a:hover {
   color: var(--primary-pink);
 }
+
+.header-logout {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark-purple);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.header-logout:hover {
+  color: var(--primary-pink);
+}
