@@ -1,6 +1,35 @@
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import axios from "axios";
+import { loginUser } from "../../services/authService";
 import "./Login.css";
+
+function getLoginErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) {
+      return "Invalid email or password. Passwords are case-sensitive.";
+    }
+
+    const data: unknown = error.response?.data;
+    if (typeof data === "string" && data) {
+      return data;
+    }
+    if (data && typeof data === "object") {
+      if ("detail" in data && typeof data.detail === "string") {
+        return data.detail;
+      }
+      if ("message" in data && typeof data.message === "string") {
+        return data.message;
+      }
+    }
+    if (!error.response) {
+      return "Unable to connect to the server.";
+    }
+  }
+
+  return error instanceof Error ? error.message : "Login failed. Please try again.";
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -10,24 +39,49 @@ function Login() {
   const [role, setRole] = useState("USER");
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    console.log("Email:", email);
-    console.log("Role:", role);
+    setLoading(true);
 
-    alert("Login successful!");
+    try {
+      const response = await loginUser({
+        email,
+        password,
+        role,
+      });
 
-    if (role === "USER") {
-  navigate("/user/dashboard");
-}
-else if (role === "OWNER") {
-  navigate("/owner/dashboard");
-}
-else if (role === "ADMIN") {
-  navigate("/admin");
-}
+      if (!response.token || !response.role) {
+        throw new Error("Invalid login response from server");
+      }
+
+      // Save JWT token and role
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("role", response.role);
+
+      alert(response.message || "Login successful!");
+
+      // Navigate according to backend role
+      if (response.role === "USER") {
+        navigate("/user/dashboard");
+      } else if (response.role === "OWNER") {
+        navigate("/owner/dashboard");
+      } else if (response.role === "ADMIN") {
+        navigate("/admin");
+      } else {
+        alert("Unknown user role");
+      }
+
+    } catch (error: unknown) {
+      const message = getLoginErrorMessage(error);
+      console.error("Login failed:", message);
+      alert(message);
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleLogin = () => {
@@ -94,8 +148,12 @@ else if (role === "ADMIN") {
             </select>
           </div>
 
-          <button type="submit" className="login-button">
-            Login
+          <button
+            type="submit"
+            className="login-button"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
 
         </form>

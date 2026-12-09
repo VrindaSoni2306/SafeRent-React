@@ -61,6 +61,42 @@
   color: #C62828;
 }
 
+.property-status.active {
+  background: #E8F7ED;
+  color: #267A42;
+}
+
+.property-status.inactive {
+  background: #EEEEEE;
+  color: #555;
+}
+
+.property-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.property-actions button {
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: white;
+  cursor: pointer;
+}
+
+.property-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.approve-button {
+  background: #267A42;
+}
+
+.reject-button {
+  background: #C62828;
+}
+
 @media (max-width: 600px) {
   .manage-properties {
     padding: 18px;

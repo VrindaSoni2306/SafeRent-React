@@ -1,3 +1,11 @@
+.property-details-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #777;
+  font-size: 18px;
+}
+
 .property-details-page {
   padding: 35px 7%;
   background: #fdf7fc;
@@ -51,6 +59,7 @@
   padding: 22px 0;
   border-top: 1px solid #eadff0;
   border-bottom: 1px solid #eadff0;
+  flex-wrap: wrap;
 }
 
 .details-features div {
@@ -65,8 +74,8 @@
 }
 
 .details-features span {
-  color: #777;
-  font-size: 13px;
+  color: #666;
+  font-size: 14px;
 }
 
 .details-section {
